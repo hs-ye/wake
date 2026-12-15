@@ -1,0 +1,16 @@
+// Allow remote (SSH) sessions to suspend this machine.
+// Installed at: /etc/polkit-1/rules.d/49-wolctl-suspend.rules
+//
+// Without this, `systemctl suspend` over SSH fails with "Access denied" because
+// polkit only auto-authorises local active sessions. Verified on .100:
+//   pkcheck --action-id org.freedesktop.login1.suspend --process $$
+//   -> "Authorization requires authentication" (exit 2)
+polkit.addRule(function (action, subject) {
+    if (action.id != "org.freedesktop.login1.suspend")
+        return;
+
+    // the account the phone's SSH key authenticates as
+    var allowed = ["hs-ye"];
+    if (allowed.indexOf(subject.user) !== -1)
+        return polkit.Result.YES;
+});
